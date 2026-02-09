@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>WARMER</title>
+    <style>
+      :root {
+        --h1: 35;
+        --h2: 80;
+        --h3: 220;
+        --hb3: 80;
+        --angle: 135deg;
+        --grain: 0.075;
+        --mist-blur: 12;
+        --cool-sat: 0;
+        --texture-blur: 1.2;
+        --texture-contrast: 1.04;
+        --frost: 0;
+        --frost-map-a: none;
+        --frost-map-b: none;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #07080c;
+        color: rgba(255, 255, 255, 0.92);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji",
+          "Segoe UI Emoji";
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      #viewport {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: linear-gradient(
+          var(--angle),
+          hsl(var(--h1) 58% 52%),
+          hsl(var(--h2) 55% 48%),
+          hsl(var(--hb3) 55% 52%)
+        );
+      }
+
+      #viewport::before {
+        content: "";
+        position: absolute;
+        inset: -32px;
+        pointer-events: none;
+        background:
+          radial-gradient(1200px 900px at 18% 22%, hsla(var(--h1) 62% 55% / 0.85), transparent 62%),
+          radial-gradient(1100px 900px at 82% 78%, hsla(var(--h2) 62% 52% / 0.8), transparent 58%),
+          radial-gradient(1300px 1000px at 65% 15%, hsla(var(--h3) 55% 55% / 0.35), transparent 62%);
+        filter: blur(calc(var(--mist-blur) * 1px)) saturate(calc(102% + var(--cool-sat) * 24%));
+        opacity: 0.95;
+        transform: translateZ(0);
+      }
+
+      #viewport::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: calc(0.14 + var(--grain) * 1.4);
+        mix-blend-mode: overlay;
+        filter: blur(calc(var(--texture-blur) * 1px)) contrast(var(--texture-contrast));
+        background-image:
+          var(--frost-map-a),
+          var(--frost-map-b),
+          radial-gradient(1300px 900px at 14% 8%, hsl(208 92% 94% / calc(var(--frost) * 0.34)), transparent 62%),
+          radial-gradient(1100px 820px at 88% 90%, hsl(206 90% 96% / calc(var(--frost) * 0.22)), transparent 64%);
+        background-repeat: repeat, repeat, no-repeat, no-repeat;
+        background-size: 920px 920px, 1380px 1380px, auto, auto;
+        background-position: 0 0, 320px 210px, center, center;
+        background-blend-mode: screen, screen, overlay, screen;
+      }
+
+      #world {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 20000px;
+        height: 20000px;
+        transform: translate3d(0, 0, 0);
+        will-change: transform;
+      }
+
+      /* Home / landing page */
+      #home {
+        position: absolute;
+        left: calc(var(--home-x) * 1px);
+        top: calc(var(--home-y) * 1px);
+        width: 100vw;
+        height: calc(var(--home-scroll) * 1px + 100vh);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .home-scroll {
+        flex: 0 0 calc(var(--home-scroll) * 1px);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .shell {
+        width: min(920px, calc(100vw - 48px));
+        margin: 0 auto;
+      }
+
+      .mast {
+        padding: clamp(78px, 11vh, 140px) 0 56px;
+      }
+
+      .kicker {
+        margin: 0 0 14px;
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.66);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(54px, 8vw, 90px);
+        line-height: 0.96;
+        letter-spacing: -0.04em;
+      }
+
+      .lead {
+        margin: 18px 0 0;
+        font-size: 17px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.78);
+        max-width: 64ch;
+      }
+
+      .subtle {
+        margin: 18px 0 0;
+        font-size: 14px;
+        line-height: 1.65;
+        color: rgba(255, 255, 255, 0.64);
+        max-width: 70ch;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.92);
+        padding: 10px 14px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 640;
+        letter-spacing: 0.01em;
+        transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+      }
+
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+	      .scroll-cue {
+	        margin-top: 34px;
+	        font-size: 12px;
+	        letter-spacing: 0.28em;
+	        text-transform: uppercase;
+	        color: rgba(255, 255, 255, 0.54);
+	        user-select: none;
+	      }
+
+      .scroll-cue span {
+        display: inline-block;
+        transform: translateY(0);
+        animation: bob 1.7s ease-in-out infinite;
+        opacity: 0.85;
+      }
+
+	      @keyframes bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(7px);
+        }
+	      }
+
+	      .home-notes {
+	        padding: 10px 0 240px;
+	        display: grid;
+	        gap: clamp(96px, 14vh, 190px);
+	      }
+
+	      .note {
+	        padding: 0;
+	      }
+
+	      .note p {
+	        margin: 0;
+	        color: rgba(255, 255, 255, 0.72);
+	        line-height: 1.65;
+	        max-width: 68ch;
+	        font-size: 17px;
+	      }
+
+	      #topbar {
+	        position: fixed;
+	        top: 0;
+	        left: 0;
+	        right: 0;
+	        z-index: 30;
+	        padding: 12px 14px;
+	        display: flex;
+	        justify-content: flex-end;
+	        pointer-events: none;
+	      }
+
+	      #topbar .share-cta {
+	        pointer-events: auto;
+	        appearance: none;
+	        border: 1px solid transparent;
+	        background: transparent;
+	        color: rgba(255, 255, 255, 0.72);
+	        font-size: 12px;
+	        letter-spacing: 0.22em;
+	        text-transform: uppercase;
+	        padding: 8px 10px;
+	        border-radius: 14px;
+	        cursor: pointer;
+	        text-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+	        transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+	      }
+
+	      #topbar .share-cta:hover {
+	        color: rgba(255, 255, 255, 0.9);
+	        background: rgba(255, 255, 255, 0.08);
+	        border-color: rgba(255, 255, 255, 0.12);
+	      }
+
+	      #topbar .share-cta:active {
+	        transform: translateY(1px);
+	      }
+
+	      #topbar .share-cta:focus-visible {
+	        outline: 2px solid rgba(255, 255, 255, 0.35);
+	        outline-offset: 2px;
+	      }
+
+      .section {
+        padding: 34px 0;
+      }
+
+      .section h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+        letter-spacing: 0.02em;
+      }
+
+      .muted {
+        color: rgba(255, 255, 255, 0.72);
+        line-height: 1.7;
+        margin: 0;
+        max-width: 70ch;
+      }
+
+      .quote {
+        margin-top: 18px;
+        border-left: 2px solid rgba(255, 255, 255, 0.18);
+        padding-left: 14px;
+        color: rgba(255, 255, 255, 0.7);
+        font-style: italic;
+      }
+
+      .question {
+        flex: 0 0 100vh;
+        height: 100vh;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 24px 0 44px;
+      }
+
+      .question h2 {
+        font-size: clamp(28px, 4vw, 40px);
+        letter-spacing: -0.02em;
+        margin: 0 0 16px;
+      }
+
+      .choices {
+        display: flex;
+        justify-content: center;
+        gap: clamp(26px, 7vw, 86px);
+      }
+
+      .choice-arrow {
+        font-size: clamp(44px, 6vw, 86px);
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow:
+          0 12px 34px rgba(0, 0, 0, 0.44),
+          0 0 70px rgba(255, 255, 255, 0.09);
+        transition: transform 140ms ease, opacity 140ms ease;
+        opacity: 0.88;
+      }
+
+      .choice-arrow:hover {
+        transform: translateY(-2px);
+        opacity: 1;
+      }
+
+      .choice-arrow:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.4);
+        outline-offset: 12px;
+        border-radius: 12px;
+      }
+
+      #turn-signs {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .turn-sign {
+        position: absolute;
+        left: calc(var(--x) * 1px + 50vw);
+        top: calc(var(--y) * 1px + 50vh);
+        width: clamp(190px, 24vw, 290px);
+        height: clamp(190px, 24vw, 290px);
+        transform: translate(-50%, -50%);
+        opacity: 0.72;
+        filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.38));
+      }
+
+      .turn-sign .dir {
+        position: absolute;
+      }
+
+      .turn-sign .dir-n {
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+      }
+
+      .turn-sign .dir-s {
+        left: 50%;
+        bottom: 0;
+        transform: translateX(-50%);
+      }
+
+      .turn-sign .dir-w {
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .turn-sign .dir-e {
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      /* Maze markers */
+      .marker {
+        position: absolute;
+        left: calc(var(--x) * 1px + 50vw);
+        top: calc(var(--y) * 1px + 50vh);
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        transition: opacity 140ms linear;
+        pointer-events: none;
+      }
+
+      .marker .word {
+        font-weight: 820;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        font-size: clamp(46px, 8vw, 96px);
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow:
+          0 10px 30px rgba(0, 0, 0, 0.4),
+          0 0 60px rgba(255, 255, 255, 0.12);
+      }
+
+      .marker--colder .word {
+        letter-spacing: 0.26em;
+        color: rgba(210, 220, 255, 0.92);
+      }
+
+      .marker--hot {
+        pointer-events: auto;
+      }
+
+      .hot-card {
+        width: min(680px, calc(100vw - 48px));
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(14px);
+        box-shadow:
+          0 26px 90px rgba(0, 0, 0, 0.45),
+          0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+        padding: 18px 18px 16px;
+        text-align: center;
+      }
+
+      .hot-title {
+        font-weight: 860;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        font-size: 46px;
+      }
+
+      .hot-time {
+        margin-top: 10px;
+        font-variant-numeric: tabular-nums;
+        font-size: 18px;
+        color: rgba(255, 255, 255, 0.82);
+      }
+
+      .hot-time strong {
+        font-size: 28px;
+        letter-spacing: 0.04em;
+        color: rgba(255, 255, 255, 0.94);
+      }
+
+      .hot-actions {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .hot-sub {
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: rgba(255, 255, 255, 0.68);
+      }
+
+      /* Subtle “there is more” hint (only after unlocking) */
+      #up-hint {
+        position: fixed;
+        left: 50%;
+        top: 14px;
+        transform: translateX(-50%);
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.42);
+        opacity: 0;
+        transition: opacity 180ms ease;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      body[data-uphint="1"] #up-hint {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+	    <div id="viewport" aria-label="WARMER game viewport">
+	      <div id="world" aria-hidden="false">
+	        <main id="home">
+	          <div class="home-scroll">
+	            <section class="mast">
+	              <div class="shell">
+	                <p class="kicker">welcome. we hope you find what you're searching for.</p>
+	                <h1>WARMER</h1>
+	              </div>
+	            </section>	
+	          </div>
+
+	          <section class="question" aria-label="Choice">
+	            <div class="shell">
+	              <div class="choices" aria-label="Choose a direction">
+	                <span class="choice-arrow" role="button" tabindex="0" data-choice="left" aria-label="Go left">←</span>
+	                <span class="choice-arrow" role="button" tabindex="0" data-choice="right" aria-label="Go right">→</span>
+	              </div>
+	            </div>
+	          </section>
+	        </main>
+
+        <div id="turn-signs" aria-hidden="true"></div>
+
+        <!-- Maze endpoints (positions are camera coordinates; markers are centered in-viewport at each endpoint) -->
+	        <div class="marker marker--colder" data-kind="colder" data-node="L5" style="--x: 0; --y: 0">
+	          <div class="word">COLDER ❄️</div>
+	        </div>
+	        <div class="marker marker--colder" data-kind="colder" data-node="L8" style="--x: 0; --y: 0">
+	          <div class="word">COLD 🥶</div>
+	        </div>
+	        <div class="marker marker--colder" data-kind="colder" data-node="R5" style="--x: 0; --y: 0">
+	          <div class="word">COLDER ❄️</div>
+	        </div>
+	        <div class="marker marker--colder" data-kind="colder" data-node="R8" style="--x: 0; --y: 0">
+	          <div class="word">COLD 🥶</div>
+	        </div>
+
+	        <div class="marker marker--hot" data-kind="hot" data-node="HOT" style="--x: 0; --y: 0">
+	          <div class="hot-card" role="dialog" aria-label="Hot endpoint">
+	            <div class="hot-title">HOT! 🔥</div>
+		            <div class="hot-time">
+		              Time: <strong id="time-readout">00:00.0</strong>
+		            </div>
+		            <div class="hot-actions">
+		              <button class="btn" id="share-sms" type="button">Share via SMS</button>
+		            </div>
+		            <div class="hot-sub" id="share-sub">Time to beat: —</div>
+		          </div>
+		        </div>
+	      </div>
+
+	      <div id="topbar" aria-label="Site header">
+	        <button class="share-cta" id="top-share" type="button" aria-label="Share WARMER">Share</button>
+	      </div>
+
+	      <div id="up-hint" aria-hidden="true">scroll up</div>
+	    </div>
+
+    <script>
+      (() => {
+	        const world = document.getElementById("world");
+	        const timeReadout = document.getElementById("time-readout");
+		        const shareSub = document.getElementById("share-sub");
+		        const shareBtn = document.getElementById("share-sms");
+		        const topShareBtn = document.getElementById("top-share");
+		        const turnSignsLayer = document.getElementById("turn-signs");
+		        const markers = Array.from(document.querySelectorAll(".marker"));
+		        const arrowButtons = Array.from(document.querySelectorAll("[data-choice]"));
+
+	        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+	        const lerp = (a, b, t) => a + (b - a) * t;
+	        const mod = (n, m) => ((n % m) + m) % m;
+	
+	        function wrapHue(h) {
+	          return mod(h, 360);
+	        }
+	
+	        function lerpHue(a, b, t) {
+	          const a0 = wrapHue(a);
+	          const b0 = wrapHue(b);
+	          let d = b0 - a0;
+	          if (d > 180) d -= 360;
+	          if (d < -180) d += 360;
+	          return wrapHue(a0 + d * t);
+	        }
+
+        const state = {
+          revealed: false,
+          upperUnlocked: false,
+          hasStarted: false,
+          hasSeenColder: false,
+          solved: false,
+          startedAt: 0,
+          solvedAt: 0,
+          lastInputAt: 0,
+          seenNodes: new Set(),
+        };
+
+        const layout = {
+          baseX: 8000,
+          baseY: 8000,
+          homeScroll: 3600,
+          hotLen: 1600,
+          unit: 860,
+          nodes: {},
+          edges: [],
+          adjacency: new Map(),
+          distFromEntry: new Map(),
+          maxMazeDepth: 1,
+          endpoints: new Set(),
+          colderEndpoints: new Set(),
+          hotNodeId: "HOT",
+          entryNodeId: "ENTRY",
+          startNodeId: "START",
+        };
+
+	        const movement = {
+	          posX: layout.baseX,
+	          posY: layout.baseY,
+	          targetX: layout.baseX,
+	          targetY: layout.baseY,
+	          activeEdge: null, // {a, b}
+	          snap: 54,
+	          magnet: 120,
+	          lock: 7,
+	        };
+	
+	        const visual = {
+	          tri: 0,
+	          reveal: 0,
+	          lastNowTri: 0,
+	          lastNowReveal: 0,
+	        };
+
+        const edgeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+        let frostMapsReady = false;
+
+        function setCssLayoutVars() {
+          document.documentElement.style.setProperty("--home-x", String(layout.baseX));
+          document.documentElement.style.setProperty("--home-y", String(layout.baseY));
+          document.documentElement.style.setProperty("--home-scroll", String(layout.homeScroll));
+        }
+
+        function makeRng(seed) {
+          let s = seed >>> 0;
+          return function next() {
+            s = (s + 0x6d2b79f5) >>> 0;
+            let t = Math.imul(s ^ (s >>> 15), 1 | s);
+            t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function buildFrostMap(seed, density = 1) {
+          const rng = makeRng(seed);
+          const size = 1024;
+          const grains = Math.round(210 * density);
+          const parts = [`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${size} ${size}'>`];
+
+          for (let i = 0; i < grains; i += 1) {
+            const x = rng() * size;
+            const y = rng() * size;
+            const family = rng();
+            let radius;
+            if (family < 0.56) radius = lerp(5, 24, Math.pow(rng(), 2.1));
+            else if (family < 0.9) radius = lerp(20, 86, Math.pow(rng(), 1.2));
+            else radius = lerp(82, 230, Math.pow(rng(), 0.58));
+
+            let sides = 6;
+            if (rng() < 0.15) sides = rng() < 0.5 ? 5 : 7;
+            if (rng() < 0.04) sides = 8;
+
+            const rot = rng() * Math.PI * 2;
+            const points = [];
+            for (let j = 0; j < sides; j += 1) {
+              const jitter = (rng() - 0.5) * (Math.PI / sides) * 0.38;
+              const a = rot + (Math.PI * 2 * j) / sides + jitter;
+              const r = radius * lerp(0.58, 1.42, rng());
+              const px = x + Math.cos(a) * r;
+              const py = y + Math.sin(a) * r;
+              points.push(`${px.toFixed(2)},${py.toFixed(2)}`);
+            }
+
+            const strokeW = (0.4 + rng() * 1.15).toFixed(2);
+            const strokeA = (0.03 + rng() * 0.18).toFixed(3);
+            parts.push(
+              `<polygon points='${points.join(" ")}' fill='none' stroke='rgba(220,239,255,${strokeA})' stroke-width='${strokeW}' stroke-linejoin='round'/>`
+            );
+
+            if (rng() < 0.24) {
+              const fillA = (0.012 + rng() * 0.05).toFixed(3);
+              parts.push(`<polygon points='${points.join(" ")}' fill='rgba(228,244,255,${fillA})' stroke='none'/>`);
+            }
+          }
+
+          const boundaryLines = Math.round(90 * density);
+          for (let i = 0; i < boundaryLines; i += 1) {
+            const cx = rng() * size;
+            const cy = rng() * size;
+            const angle = rng() * Math.PI * 2;
+            const len = lerp(8, 140, Math.pow(rng(), 1.2));
+            const x1 = cx - Math.cos(angle) * len * 0.5;
+            const y1 = cy - Math.sin(angle) * len * 0.5;
+            const x2 = cx + Math.cos(angle) * len * 0.5;
+            const y2 = cy + Math.sin(angle) * len * 0.5;
+            const a = (0.02 + rng() * 0.09).toFixed(3);
+            const w = (0.25 + rng() * 0.7).toFixed(2);
+            parts.push(
+              `<line x1='${x1.toFixed(2)}' y1='${y1.toFixed(2)}' x2='${x2.toFixed(2)}' y2='${y2.toFixed(2)}' stroke='rgba(224,241,255,${a})' stroke-width='${w}' stroke-linecap='round'/>`
+            );
+          }
+
+          parts.push("</svg>");
+          return `url("data:image/svg+xml,${encodeURIComponent(parts.join(""))}")`;
+        }
+
+        function ensureFrostMaps() {
+          if (frostMapsReady) return;
+          const seed = (((Date.now() & 0xffffffff) ^ ((Math.random() * 0xffffffff) >>> 0)) >>> 0) || 1;
+          const root = document.documentElement;
+          root.style.setProperty("--frost-map-a", buildFrostMap(seed ^ 0x9e3779b9, 1));
+          root.style.setProperty("--frost-map-b", buildFrostMap(seed ^ 0x243f6a88, 0.72));
+          frostMapsReady = true;
+        }
+
+        function connect(a, b, opts = {}) {
+          layout.edges.push({ a, b, ...opts });
+        }
+
+        function buildAdjacency() {
+          layout.adjacency.clear();
+          for (const { a, b, requires } of layout.edges) {
+            if (!layout.adjacency.has(a)) layout.adjacency.set(a, []);
+            if (!layout.adjacency.has(b)) layout.adjacency.set(b, []);
+            layout.adjacency.get(a).push({ to: b, requires });
+            layout.adjacency.get(b).push({ to: a, requires });
+          }
+        }
+
+        function node(id) {
+          return layout.nodes[id];
+        }
+
+        function isEdgeAllowed(nodeId, neighborId) {
+          const list = layout.adjacency.get(nodeId) || [];
+          const found = list.find((n) => n.to === neighborId);
+          if (!found) return false;
+          if (!found.requires) return true;
+          if (found.requires === "upperUnlocked") return state.upperUnlocked;
+          return false;
+        }
+
+        function neighbors(nodeId) {
+          const list = layout.adjacency.get(nodeId) || [];
+          return list.filter((n) => !n.requires || (n.requires === "upperUnlocked" && state.upperUnlocked));
+        }
+
+        function nodeDirectionFlags(nodeId, includeLocked = false) {
+          const n0 = node(nodeId);
+          const dirs = { N: false, S: false, E: false, W: false };
+          if (!n0) return dirs;
+
+          const list = includeLocked ? layout.adjacency.get(nodeId) || [] : neighbors(nodeId);
+          for (const n of list) {
+            const n1 = node(n.to);
+            if (!n1) continue;
+            const dx = n1.x - n0.x;
+            const dy = n1.y - n0.y;
+            if (dx === 0 && dy < 0) dirs.N = true;
+            else if (dx === 0 && dy > 0) dirs.S = true;
+            else if (dy === 0 && dx < 0) dirs.W = true;
+            else if (dy === 0 && dx > 0) dirs.E = true;
+          }
+          return dirs;
+        }
+
+        function isTurnNode(nodeId) {
+          const dirs = nodeDirectionFlags(nodeId);
+          return (dirs.N || dirs.S) && (dirs.E || dirs.W);
+        }
+
+        function isMultiTurnNode(nodeId) {
+          const dirs = nodeDirectionFlags(nodeId);
+
+          // “More than one way to turn” means: approaching along one axis, both perpendicular turns exist.
+          const verticalApproachHasTwoTurns = (dirs.N || dirs.S) && dirs.E && dirs.W;
+          const horizontalApproachHasTwoTurns = (dirs.E || dirs.W) && dirs.N && dirs.S;
+          return verticalApproachHasTwoTurns || horizontalApproachHasTwoTurns;
+        }
+
+        function renderTurnSigns() {
+          if (!turnSignsLayer) return;
+          turnSignsLayer.textContent = "";
+
+          const dirDefs = [
+            { key: "N", className: "dir-n", glyph: "↑" },
+            { key: "S", className: "dir-s", glyph: "↓" },
+            { key: "W", className: "dir-w", glyph: "←" },
+            { key: "E", className: "dir-e", glyph: "→" },
+          ];
+
+          for (const id of Object.keys(layout.nodes)) {
+            if (id === layout.entryNodeId) continue;
+            if (!isTurnNode(id)) continue;
+            const n = node(id);
+            if (!n) continue;
+
+            const sign = document.createElement("div");
+            sign.className = "turn-sign";
+            sign.style.setProperty("--x", String(n.x));
+            sign.style.setProperty("--y", String(n.y));
+
+            const dirs = nodeDirectionFlags(id);
+            for (const def of dirDefs) {
+              if (!dirs[def.key]) continue;
+              const arrow = document.createElement("span");
+              arrow.className = `choice-arrow dir ${def.className}`;
+              arrow.textContent = def.glyph;
+              sign.appendChild(arrow);
+            }
+
+            if (sign.childElementCount > 1) turnSignsLayer.appendChild(sign);
+          }
+        }
+
+        function computeDistancesFromEntry() {
+          layout.distFromEntry.clear();
+          const q = [];
+          const entry = layout.entryNodeId;
+          layout.distFromEntry.set(entry, 0);
+          q.push(entry);
+          while (q.length) {
+            const cur = q.shift();
+            const curD = layout.distFromEntry.get(cur);
+            for (const n of neighbors(cur)) {
+              if (n.to === layout.hotNodeId) continue;
+              if (!layout.distFromEntry.has(n.to)) {
+                layout.distFromEntry.set(n.to, curD + 1);
+                q.push(n.to);
+              }
+            }
+          }
+
+          // Keep the landing corridor “warm” regardless of its graph distance.
+          layout.distFromEntry.set(layout.startNodeId, 0);
+          layout.distFromEntry.set(layout.entryNodeId, 0);
+
+          let maxD = 1;
+          for (const id of layout.colderEndpoints) {
+            const d = layout.distFromEntry.get(id);
+            if (typeof d === "number") maxD = Math.max(maxD, d);
+          }
+          layout.maxMazeDepth = maxD;
+        }
+
+        function resize() {
+          ensureFrostMaps();
+          const vw = Math.max(320, window.innerWidth);
+          const vh = Math.max(320, window.innerHeight);
+
+	          layout.unit = Math.round(clamp(Math.min(vw, vh) * 1.02, 760, 1040));
+	          layout.homeScroll = Math.round(Math.max(3200, vh * 4.25));
+	          layout.hotLen = Math.round(clamp(vh * 1.35, 1100, 1900));
+	          movement.snap = Math.round(clamp(Math.min(vw, vh) * 0.03, 18, 34));
+	          movement.magnet = Math.round(movement.snap * 3.6);
+	          movement.lock = Math.round(clamp(Math.min(vw, vh) * 0.008, 5, 9));
+
+	          // Rebuild nodes
+	          const u = layout.unit;
+	          const startX = layout.baseX;
+	          const startY = layout.baseY;
+	          const entryY = startY + layout.homeScroll;
+	          const leftH1 = Math.round(u * 0.88);
+	          const leftH2 = Math.round(u * 1.22);
+	          const leftH3 = Math.round(u * 0.97);
+	          const leftH4 = Math.round(u * 1.28);
+	          const leftV1 = Math.round(u * 1.12);
+	          const leftV2 = Math.round(u * 1.34);
+	          const leftV3 = Math.round(u * 1.54);
+	          const rightH1 = Math.round(u * 1.06);
+	          const rightH2 = Math.round(u * 1.26);
+	          const rightH3 = Math.round(u * 1.14);
+	          const rightV1 = Math.round(u * 1.08);
+	          const rightV2 = Math.round(u * 1.42);
+	          const rightV3 = Math.round(u * 1.25);
+	          const l1x = startX - leftH1;
+	          const l2x = l1x - leftH2;
+	          const l3y = entryY + leftV1;
+	          const l4x = l2x + leftH3;
+	          const l6x = l2x - leftH4;
+	          const l5y = l3y + leftV2;
+	          const l8y = l3y + leftV3;
+	          const r1x = startX + rightH1;
+	          const r2y = entryY + rightV1;
+	          const r3x = r1x + rightH2;
+	          const r5x = r3x + rightH3;
+	          const r6y = r2y + rightV2;
+	          const r8y = r6y + rightV3;
+
+	          layout.nodes = {
+	            START: { id: "START", x: startX, y: startY, kind: "start" },
+	            ENTRY: { id: "ENTRY", x: startX, y: entryY, kind: "entry" },
+	            HOT: { id: "HOT", x: startX, y: startY - layout.hotLen, kind: "hot" },
+
+	            L1: { id: "L1", x: l1x, y: entryY, kind: "maze" },
+	            L2: { id: "L2", x: l2x, y: entryY, kind: "maze" },
+	            L3: { id: "L3", x: l2x, y: l3y, kind: "maze" }, // junction (two-turn)
+	            L4: { id: "L4", x: l4x, y: l3y, kind: "maze" },
+	            L6: { id: "L6", x: l6x, y: l3y, kind: "maze" },
+	            L5: { id: "L5", x: l6x, y: l5y, kind: "colder" },
+	            L8: { id: "L8", x: l4x, y: l8y, kind: "colder" }, // southern dead end
+
+	            R1: { id: "R1", x: r1x, y: entryY, kind: "maze" },
+	            R2: { id: "R2", x: r1x, y: r2y, kind: "maze" },
+	            R3: { id: "R3", x: r3x, y: r2y, kind: "maze" }, // junction (two-turn)
+	            R4: { id: "R4", x: r3x, y: entryY, kind: "maze" },
+	            R5: { id: "R5", x: r5x, y: entryY, kind: "colder" },
+	            R6: { id: "R6", x: r3x, y: r6y, kind: "maze" },
+	            R8: { id: "R8", x: r3x, y: r8y, kind: "colder" }, // southern dead end
+	          };
+
+          layout.edges = [];
+          connect("START", "ENTRY");
+          connect("START", "HOT");
+
+          connect("ENTRY", "L1");
+          connect("L1", "L2");
+          connect("L2", "L3");
+          connect("L3", "L4");
+          connect("L3", "L6");
+          connect("L6", "L5");
+          connect("L4", "L8");
+
+          connect("ENTRY", "R1");
+          connect("R1", "R2");
+          connect("R2", "R3");
+          connect("R3", "R4");
+          connect("R4", "R5");
+          connect("R3", "R6");
+          connect("R6", "R8");
+
+          buildAdjacency();
+
+          layout.endpoints = new Set(["L5", "L8", "R5", "R8", "HOT"]);
+          layout.colderEndpoints = new Set(["L5", "L8", "R5", "R8"]);
+          computeDistancesFromEntry();
+          renderTurnSigns();
+
+          // Position markers
+          for (const el of markers) {
+            const id = el.getAttribute("data-node");
+            const nid = id === "HOT" ? "HOT" : id;
+            const n = node(nid);
+            if (!n) continue;
+            el.style.setProperty("--x", String(n.x));
+            el.style.setProperty("--y", String(n.y));
+          }
+
+          setCssLayoutVars();
+
+          // Keep the camera on the path after resize.
+          if (!state.hasStarted) {
+            movement.posX = layout.baseX;
+            movement.posY = layout.baseY;
+            movement.targetX = layout.baseX;
+            movement.targetY = layout.baseY;
+            movement.activeEdge = null;
+          } else {
+            snapToPath(true);
+          }
+        }
+
+        function startIfNeeded(now) {
+          if (state.hasStarted) return;
+          state.hasStarted = true;
+          state.startedAt = now;
+          state.lastInputAt = now;
+        }
+
+        function fmtTime(ms) {
+          const total = Math.max(0, ms);
+          const m = Math.floor(total / 60000);
+          const s = Math.floor((total % 60000) / 1000);
+          const t = Math.floor((total % 1000) / 100);
+          return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${t}`;
+        }
+
+        function currentNodeId() {
+          const near = findNodeNear(movement.targetX, movement.targetY, movement.lock);
+          return near ? near.id : null;
+        }
+
+        function findNodeNear(x, y, r) {
+          let best = null;
+          let bestD = r + 0.001;
+          for (const n of Object.values(layout.nodes)) {
+            const dx = n.x - x;
+            const dy = n.y - y;
+            const d = Math.hypot(dx, dy);
+            if (d <= bestD) {
+              best = n;
+              bestD = d;
+            }
+          }
+          return best;
+        }
+
+        function chooseNeighborFromNode(nodeId, axis, dir) {
+          if (!dir) return null;
+          const n0 = node(nodeId);
+          for (const n of neighbors(nodeId)) {
+            const n1 = node(n.to);
+            if (!n1) continue;
+            if (axis === "x" && n1.y === n0.y && Math.sign(n1.x - n0.x) === dir) return n.to;
+            if (axis === "y" && n1.x === n0.x && Math.sign(n1.y - n0.y) === dir) return n.to;
+          }
+          return null;
+        }
+
+	        function applyMove(dx, dy) {
+	          const at = currentNodeId();
+
+	          // Resolve which axis the player is trying to move along.
+	          const ax = Math.abs(dx);
+	          const ay = Math.abs(dy);
+	          const primaryAxis = ax >= ay ? "x" : "y";
+	          const primaryDir = primaryAxis === "x" ? Math.sign(dx) : Math.sign(dy);
+	          const secondaryAxis = primaryAxis === "x" ? "y" : "x";
+	          const secondaryDir = secondaryAxis === "x" ? Math.sign(dx) : Math.sign(dy);
+
+	          if (!movement.activeEdge) {
+	            const nearNode = findNodeNear(movement.targetX, movement.targetY, movement.magnet);
+	            const nodeId = at || (nearNode ? nearNode.id : null);
+	            if (!nodeId) return;
+	            const n0 = node(nodeId);
+
+	            // Pick the edge based on the input direction, but only if it’s legal.
+	            let next = chooseNeighborFromNode(nodeId, primaryAxis, primaryDir);
+	            if (!next) {
+	              const primaryMag = primaryAxis === "x" ? ax : ay;
+	              const secondaryMag = secondaryAxis === "x" ? ax : ay;
+	              const allowSecondary = secondaryMag >= Math.max(18, primaryMag * 0.25);
+	              if (allowSecondary) next = chooseNeighborFromNode(nodeId, secondaryAxis, secondaryDir);
+	            }
+	            if (!next) return;
+
+	            if (!isEdgeAllowed(nodeId, next)) return;
+	            movement.activeEdge = { a: nodeId, b: next, k: edgeKey(nodeId, next), lastDir: 0 };
+
+            // Reveal the maze once you commit to a horizontal choice at the bottom.
+            if (!state.revealed && nodeId === layout.entryNodeId && node(next).y === n0.y) state.revealed = true;
+          }
+
+          const a = node(movement.activeEdge.a);
+          const b = node(movement.activeEdge.b);
+          if (!a || !b) {
+            movement.activeEdge = null;
+            return;
+          }
+
+          const isVertical = a.x === b.x;
+
+          // Turn assist: if you start scrolling the perpendicular axis near a corner/intersection,
+          // quietly pull you onto the node so the turn feels painless.
+          if (isVertical && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 0.5) {
+            const da0 = Math.hypot(movement.targetX - a.x, movement.targetY - a.y);
+            const db0 = Math.hypot(movement.targetX - b.x, movement.targetY - b.y);
+            let end = null;
+            if (movement.activeEdge.lastDir) {
+              const headIsB = movement.activeEdge.lastDir === Math.sign(b.y - a.y);
+              end = headIsB ? b : a;
+              const dEnd = headIsB ? db0 : da0;
+              if (dEnd > movement.magnet) end = null;
+            } else if (Math.min(da0, db0) <= movement.magnet) {
+              end = da0 <= db0 ? a : b;
+            }
+
+            if (end) {
+              movement.targetX = end.x;
+              movement.targetY = end.y;
+              movement.activeEdge = null;
+              applyMove(dx, dy);
+              return;
+            }
+          }
+
+          if (!isVertical && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 0.5) {
+            const da0 = Math.hypot(movement.targetX - a.x, movement.targetY - a.y);
+            const db0 = Math.hypot(movement.targetX - b.x, movement.targetY - b.y);
+            let end = null;
+            if (movement.activeEdge.lastDir) {
+              const headIsB = movement.activeEdge.lastDir === Math.sign(b.x - a.x);
+              end = headIsB ? b : a;
+              const dEnd = headIsB ? db0 : da0;
+              if (dEnd > movement.magnet) end = null;
+            } else if (Math.min(da0, db0) <= movement.magnet) {
+              end = da0 <= db0 ? a : b;
+            }
+
+            if (end) {
+              movement.targetX = end.x;
+              movement.targetY = end.y;
+              movement.activeEdge = null;
+              applyMove(dx, dy);
+              return;
+            }
+          }
+          const minX = Math.min(a.x, b.x);
+          const maxX = Math.max(a.x, b.x);
+          const minY = Math.min(a.y, b.y);
+          const maxY = Math.max(a.y, b.y);
+
+          const along = isVertical ? dy : dx;
+          const moveDir = Math.sign(along);
+          if (moveDir) movement.activeEdge.lastDir = moveDir;
+          const towardB = moveDir !== 0 && moveDir === Math.sign(isVertical ? b.y - a.y : b.x - a.x);
+          const towardA = moveDir !== 0 && moveDir === Math.sign(isVertical ? a.y - b.y : a.x - b.x);
+
+          if (isVertical) {
+            movement.targetX = a.x;
+            movement.targetY = clamp(movement.targetY + dy, minY, maxY);
+          } else {
+            movement.targetY = a.y;
+            movement.targetX = clamp(movement.targetX + dx, minX, maxX);
+          }
+
+          // Snap only when moving *toward* the endpoint (prevents “sticky” pullback when leaving).
+          const da = Math.hypot(movement.targetX - a.x, movement.targetY - a.y);
+          const db = Math.hypot(movement.targetX - b.x, movement.targetY - b.y);
+          if (db <= movement.snap && towardB) {
+            const fromId = movement.activeEdge.a;
+            const hereId = movement.activeEdge.b;
+            movement.targetX = b.x;
+            movement.targetY = b.y;
+            movement.activeEdge = null;
+
+            // If you keep scrolling straight through an intersection, continue seamlessly.
+            const axis = isVertical ? "y" : "x";
+            const cont = chooseNeighborFromNode(hereId, axis, moveDir);
+            if (cont && cont !== fromId && isEdgeAllowed(hereId, cont)) {
+              movement.activeEdge = { a: hereId, b: cont, k: edgeKey(hereId, cont), lastDir: moveDir };
+            }
+          } else if (da <= movement.snap && towardA) {
+            const fromId = movement.activeEdge.b;
+            const hereId = movement.activeEdge.a;
+            movement.targetX = a.x;
+            movement.targetY = a.y;
+            movement.activeEdge = null;
+
+            const axis = isVertical ? "y" : "x";
+            const cont = chooseNeighborFromNode(hereId, axis, moveDir);
+            if (cont && cont !== fromId && isEdgeAllowed(hereId, cont)) {
+              movement.activeEdge = { a: hereId, b: cont, k: edgeKey(hereId, cont), lastDir: moveDir };
+            }
+          }
+        }
+
+        function snapToPath(force = false) {
+          const near = findNodeNear(movement.targetX, movement.targetY, force ? movement.magnet : movement.snap);
+          if (!near) return;
+          movement.targetX = near.x;
+          movement.targetY = near.y;
+          movement.activeEdge = null;
+        }
+
+        function updateMarkers() {
+          const x = movement.targetX;
+          const y = movement.targetY;
+          for (const el of markers) {
+            const id = el.getAttribute("data-node");
+            const nid = id === "HOT" ? "HOT" : id;
+            const n = node(nid);
+            if (!n) continue;
+            const d = Math.hypot(x - n.x, y - n.y);
+            const r = Math.max(260, movement.magnet * 2.2);
+            const o = clamp(1 - d / r, 0, 1);
+            el.style.opacity = String(o > 0.05 ? o : 0);
+          }
+        }
+
+        function edgeProgress(a, b, x, y) {
+          if (a.x === b.x) {
+            const den = b.y - a.y;
+            if (den === 0) return 0;
+            return clamp((y - a.y) / den, 0, 1);
+          }
+          const den = b.x - a.x;
+          if (den === 0) return 0;
+          return clamp((x - a.x) / den, 0, 1);
+        }
+
+        function currentDepth() {
+          const at = currentNodeId();
+          if (at) {
+            const d = layout.distFromEntry.get(at);
+            return typeof d === "number" ? d : 0;
+          }
+          if (!movement.activeEdge) return 0;
+          const aId = movement.activeEdge.a;
+          const bId = movement.activeEdge.b;
+          const a = node(aId);
+          const b = node(bId);
+          const da = typeof layout.distFromEntry.get(aId) === "number" ? layout.distFromEntry.get(aId) : 0;
+          const db = typeof layout.distFromEntry.get(bId) === "number" ? layout.distFromEntry.get(bId) : 0;
+          const t = edgeProgress(a, b, movement.targetX, movement.targetY);
+          return lerp(da, db, t);
+        }
+
+		        function updateGradient(now) {
+		          const root = document.documentElement;
+		          const t = now * 0.00008; // slow + visible
+
+		          // Landing (marketing) palette: warms up as you scroll down.
+		          const start = node(layout.startNodeId);
+		          const entry = node(layout.entryNodeId);
+		          const p0 =
+		            start && entry ? clamp((movement.targetY - start.y) / Math.max(1, entry.y - start.y), 0, 1) : 0;
+		          const base0 = lerp(28, 88, p0);
+		          const m1 = base0 + Math.sin(t) * 10;
+		          const m2 = base0 + 40 + Math.cos(t * 0.9) * 12;
+		          const m3 = 220 + Math.sin(t * 0.6) * 8;
+
+		          // Maze palette: cooler the deeper you go.
+		          const depth = currentDepth();
+		          const dn = clamp(depth / Math.max(1, layout.maxMazeDepth), 0, 1);
+		          const baseMaze = lerp(40, 220, dn);
+		          const z1 = baseMaze + Math.sin(t) * 14;
+		          const z2 = baseMaze + 44 + Math.cos(t * 0.9) * 14;
+		          const z3 = baseMaze + 92 + Math.sin(t * 0.55) * 10;
+
+		          // Upper corridor palette: trends hotter as you go further up.
+		          const start2 = node("START");
+		          const hot = node("HOT");
+		          const upP =
+		            start2 && hot
+		              ? clamp((start2.y - movement.targetY) / Math.max(1, start2.y - hot.y), 0, 1)
+		              : 0;
+		          const upEase = upP * upP * (3 - 2 * upP);
+		          const baseUp = lerp(42, 8, upP);
+		          const u1 = baseUp + Math.sin(t) * 8;
+		          const u2 = baseUp + 28 + Math.cos(t * 0.85) * 10;
+		          const u3 = 16 + Math.sin(t * 0.7) * 6;
+
+		          // Blend upper corridor into maze palette continuously around START.
+		          const r1 = lerpHue(z1, u1, upEase);
+		          const r2 = lerpHue(z2, u2, upEase);
+		          const r3 = lerpHue(z3, u3, upEase);
+
+		          // Blend landing → maze reveal continuously (no hard switch).
+		          const reveal = clamp(visual.reveal, 0, 1);
+		          const h1 = lerpHue(m1, r1, reveal);
+		          const h2 = lerpHue(m2, r2, reveal);
+		          const rawH3 = lerpHue(m3, r3, reveal);
+
+		          const tri = clamp(visual.tri, 0, 1) * reveal;
+		          const w1 = wrapHue(h1);
+		          const w2 = wrapHue(h2);
+		          const w3 = wrapHue(rawH3);
+		          const wb3 = lerpHue(w2, w3, tri);
+		          const coldness = clamp(dn * reveal * (1 - upEase), 0, 1);
+		          const frost = Math.pow(coldness, 1.1);
+		          const grain = lerp(0.045, 0.235, coldness);
+		          const mistBlur = lerp(14, 6, coldness);
+		          const textureBlur = lerp(1.5, 0.2, coldness);
+		          const textureContrast = lerp(1.02, 1.36, coldness);
+		          const ang = 135 + Math.sin(t * 0.6) * 18;
+		          root.style.setProperty("--h1", String(Math.round(w1)));
+		          root.style.setProperty("--h2", String(Math.round(w2)));
+		          root.style.setProperty("--h3", String(Math.round(w3)));
+	          root.style.setProperty("--hb3", String(Math.round(wb3)));
+	          root.style.setProperty("--angle", `${ang.toFixed(1)}deg`);
+	          root.style.setProperty("--grain", grain.toFixed(3));
+	          root.style.setProperty("--mist-blur", mistBlur.toFixed(2));
+	          root.style.setProperty("--cool-sat", coldness.toFixed(3));
+	          root.style.setProperty("--texture-blur", textureBlur.toFixed(3));
+	          root.style.setProperty("--texture-contrast", textureContrast.toFixed(3));
+	          root.style.setProperty("--frost", frost.toFixed(3));
+	        }
+
+        function updateUpHint() {
+          if (!state.revealed) {
+            document.body.dataset.uphint = "0";
+            return;
+          }
+          if (!state.upperUnlocked) {
+            document.body.dataset.uphint = "0";
+            return;
+          }
+          const at = currentNodeId();
+          const nearStart = at === "START" || Math.hypot(movement.targetX - node("START").x, movement.targetY - node("START").y) < movement.magnet;
+          document.body.dataset.uphint = nearStart && !state.solved ? "1" : "0";
+        }
+
+	        function updateTriColorMode(now) {
+	          const radius = movement.magnet * 1.25;
+	          const cx = movement.posX;
+	          const cy = movement.posY;
+
+          let target = 0;
+          if (state.revealed) {
+            for (const id of Object.keys(layout.nodes)) {
+              if (!isMultiTurnNode(id)) continue;
+              const n = node(id);
+              if (!n) continue;
+              const d = Math.hypot(cx - n.x, cy - n.y);
+              const t = clamp(1 - d / radius, 0, 1);
+              const eased = t * t * (3 - 2 * t);
+              if (eased > target) target = eased;
+            }
+          }
+
+	          if (!visual.lastNowTri) visual.lastNowTri = now;
+	          const dt = clamp(now - visual.lastNowTri, 0, 64);
+	          visual.lastNowTri = now;
+	          const k = 1 - Math.exp(-dt / 160);
+	          visual.tri += (target - visual.tri) * k;
+	          if (Math.abs(visual.tri - target) < 0.001) visual.tri = target;
+	        }
+
+	        function updateRevealBlend(now) {
+	          const target = state.revealed ? 1 : 0;
+	          if (!visual.lastNowReveal) visual.lastNowReveal = now;
+	          const dt = clamp(now - visual.lastNowReveal, 0, 64);
+	          visual.lastNowReveal = now;
+	          const k = 1 - Math.exp(-dt / 520);
+	          visual.reveal += (target - visual.reveal) * k;
+	          if (Math.abs(visual.reveal - target) < 0.001) visual.reveal = target;
+	        }
+
+		        function onReachNode(nodeId, now) {
+		          if (!layout.endpoints.has(nodeId)) return;
+		          if (state.seenNodes.has(nodeId)) return;
+		          state.seenNodes.add(nodeId);
+
+          const wasUpperUnlocked = state.upperUnlocked;
+          if (layout.colderEndpoints.has(nodeId)) {
+            state.hasSeenColder = true;
+            state.upperUnlocked = true;
+          }
+          if (!wasUpperUnlocked && state.upperUnlocked) renderTurnSigns();
+
+          if (nodeId === "HOT" && !state.solved) {
+            state.solved = true;
+            state.solvedAt = now;
+          }
+        }
+
+        function updateTimer(now) {
+          if (!state.hasStarted) return;
+          const elapsed = (state.solved ? state.solvedAt : now) - state.startedAt;
+          timeReadout.textContent = fmtTime(elapsed);
+          if (state.solved) shareSub.textContent = `Time to beat: ${fmtTime(elapsed)}`;
+        }
+
+        function buildShareMessage() {
+          const elapsed = state.hasStarted ? (state.solved ? state.solvedAt : performance.now()) - state.startedAt : 0;
+          const time = fmtTime(elapsed);
+          const url = location.href;
+          return `I solved WARMER in ${time}. Time to beat: ${time}. Can you beat it? ${url}`;
+        }
+
+        async function shareSms() {
+          const msg = buildShareMessage();
+          const smsUrl = `sms:?&body=${encodeURIComponent(msg)}`;
+          try {
+            if (navigator.share) {
+              await navigator.share({ text: msg, title: "WARMER" });
+              return;
+            }
+          } catch {
+            // ignore (fallback below)
+          }
+          window.location.href = smsUrl;
+        }
+
+	        function nudgeChoice(dir) {
+	          const at = currentNodeId();
+	          if (at !== "ENTRY") return;
+	          const dx = dir === "left" ? -layout.unit : layout.unit;
+          applyMove(dx, 0);
+          if (!state.revealed) state.revealed = true;
+        }
+
+        function normalizeWheelDelta(e) {
+          let dx = e.deltaX;
+          let dy = e.deltaY;
+          if (e.deltaMode === 1) {
+            dx *= 16;
+            dy *= 16;
+          } else if (e.deltaMode === 2) {
+            dx *= window.innerWidth;
+            dy *= window.innerHeight;
+          }
+
+          // If the user only has a vertical wheel, Shift acts like sideways scrolling.
+          if (e.shiftKey && Math.abs(dx) < Math.abs(dy)) {
+            dx = dy;
+            dy = 0;
+          }
+
+          return { dx, dy };
+        }
+
+        function onWheel(e) {
+          e.preventDefault();
+          const now = performance.now();
+          startIfNeeded(now);
+          state.lastInputAt = now;
+
+          const { dx, dy } = normalizeWheelDelta(e);
+          const speed = 1.0;
+          applyMove(dx * speed, dy * speed);
+
+          const at = currentNodeId();
+          if (at) onReachNode(at, now);
+        }
+
+        // Touch / drag support (feels like grabbing the page and scrolling)
+        const drag = { active: false, x: 0, y: 0, id: -1 };
+        function isInteractiveTarget(t) {
+          return !!(
+            t &&
+            (t.closest("button") || t.closest("a") || t.closest("input") || t.closest("[role='dialog']") || t.closest("[data-choice]"))
+          );
+        }
+
+        function onPointerDown(e) {
+          if (isInteractiveTarget(e.target)) return;
+          drag.active = true;
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          drag.id = e.pointerId;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+
+        function onPointerMove(e) {
+          if (!drag.active || e.pointerId !== drag.id) return;
+          const now = performance.now();
+          startIfNeeded(now);
+          state.lastInputAt = now;
+          const dx = drag.x - e.clientX;
+          const dy = drag.y - e.clientY;
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          applyMove(dx, dy);
+          const at = currentNodeId();
+          if (at) onReachNode(at, now);
+        }
+
+        function onPointerUp(e) {
+          if (e.pointerId !== drag.id) return;
+          drag.active = false;
+          drag.id = -1;
+        }
+
+        function tick(now) {
+          // Ease camera toward target to keep snapping “unperceptible”.
+          const ease = 0.22;
+          movement.posX += (movement.targetX - movement.posX) * ease;
+          movement.posY += (movement.targetY - movement.posY) * ease;
+		          if (Math.hypot(movement.targetX - movement.posX, movement.targetY - movement.posY) < 0.25) {
+		            movement.posX = movement.targetX;
+		            movement.posY = movement.targetY;
+		          }
+
+		          const rx = Math.round(movement.posX);
+		          const ry = Math.round(movement.posY);
+		          world.style.transform = `translate3d(${-rx}px, ${-ry}px, 0)`;
+		          updateTriColorMode(now);
+		          updateRevealBlend(now);
+		          updateGradient(now);
+		          updateMarkers();
+		          updateTimer(now);
+		          updateUpHint();
+
+          const at = currentNodeId();
+          if (at) onReachNode(at, now);
+
+          requestAnimationFrame(tick);
+        }
+
+        // Wire up choice arrows
+        for (const btn of arrowButtons) {
+          btn.addEventListener("click", () => nudgeChoice(btn.getAttribute("data-choice")));
+          btn.addEventListener("keydown", (e) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            nudgeChoice(btn.getAttribute("data-choice"));
+          });
+	        }
+		        shareBtn.addEventListener("click", shareSms);
+		        topShareBtn.addEventListener("click", shareSms);
+
+        // Prevent focus outlines from sticking around in a weird way while dragging.
+        window.addEventListener("keydown", (e) => {
+          if (e.key === "Tab") document.body.classList.add("kbd");
+        });
+
+        const viewport = document.getElementById("viewport");
+        viewport.style.touchAction = "none";
+        viewport.addEventListener("pointerdown", onPointerDown);
+        viewport.addEventListener("pointermove", onPointerMove);
+        viewport.addEventListener("pointerup", onPointerUp);
+        viewport.addEventListener("pointercancel", onPointerUp);
+
+        viewport.addEventListener("wheel", onWheel, { passive: false });
+        window.addEventListener("keydown", (e) => {
+          if (isInteractiveTarget(e.target)) return;
+          const now = performance.now();
+          const step = Math.round(clamp(Math.min(window.innerWidth, window.innerHeight) * 0.22, 140, 280));
+
+          let dx = 0;
+          let dy = 0;
+          switch (e.key) {
+            case "ArrowUp":
+            case "k":
+            case "w":
+              dy = -step;
+              break;
+            case "ArrowDown":
+            case "j":
+            case "s":
+              dy = step;
+              break;
+            case "ArrowLeft":
+            case "h":
+            case "a":
+              dx = -step;
+              break;
+            case "ArrowRight":
+            case "l":
+            case "d":
+              dx = step;
+              break;
+            case "PageUp":
+              dy = -step * 2.5;
+              break;
+            case "PageDown":
+              dy = step * 2.5;
+              break;
+            case " ":
+              dy = step * (e.shiftKey ? -2.5 : 2.5);
+              break;
+            default:
+              return;
+          }
+
+          e.preventDefault();
+          startIfNeeded(now);
+          state.lastInputAt = now;
+          applyMove(dx, dy);
+          const at = currentNodeId();
+          if (at) onReachNode(at, now);
+        });
+        window.addEventListener("resize", resize);
+
+        resize();
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
